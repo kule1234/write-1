@@ -1,0 +1,28 @@
+# 依赖与构建产物
+node_modules/
+dist/
+dist-s6/
+dist-electron/
+
+# 本地数据库（sql.js 持久化文件，含 E2E 隔离库）
+*.sqljs
+e2e_test
+e2e_test.sqljs
+
+# 本地环境变量（含密钥，勿入库）
+.env
+.env.local
+
+# 日志
+*.log
+npm-debug.log*
+
+# 操作系统 / 编辑器
+.DS_Store
+Thumbs.db
+
+# Vite 临时构建产物
+vite.config.ts.timestamp-*.mjs
+
+# S9 自有对象存储（RunningHub 限时结果转存目录，含二进制，勿入库）
+storage/

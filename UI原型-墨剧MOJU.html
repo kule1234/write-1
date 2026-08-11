@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>墨剧 MOJU · AI 网文 / 短剧生产平台 — 设计原型</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* =========================================================
+   墨剧 MOJU — 设计令牌 (Design Tokens)
+   原则：墨(近黑) + 纸(暖白) 为底，朱砂为唯一强强调色，
+   金色仅作品牌点缀。大量留白、发丝级边框、克制阴影。
+   ========================================================= */
+:root{
+  --bg:#FBFAF7; --surface:#FFFFFF; --surface-2:#F4F2EC; --surface-3:#EFEBE2;
+  --ink:#1A1A1F; --ink-2:#5C5C66; --ink-3:#8E8E97; --ink-4:#B7B2A8;
+  --border:#ECE8DF; --border-strong:#DCD6CB;
+  --accent:#BE3A34; --accent-hover:#A8312C; --accent-soft:#F7E9E7; --accent-line:#E9C9C5;
+  --gold:#B0894F; --gold-soft:#F3EADC;
+  --success:#3F8F5B; --success-soft:#E7F3EC;
+  --warn:#C2891B; --warn-soft:#FAF1DD;
+  --info:#3A6EA5; --info-soft:#E8EFF6;
+  --shadow-sm:0 1px 2px rgba(26,26,31,.04), 0 1px 3px rgba(26,26,31,.03);
+  --shadow-md:0 4px 16px rgba(26,26,31,.06), 0 1px 4px rgba(26,26,31,.04);
+  --shadow-lg:0 18px 48px rgba(26,26,31,.10), 0 4px 12px rgba(26,26,31,.05);
+  --r-xs:6px; --r-sm:9px; --r:13px; --r-lg:18px; --r-xl:26px;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:20px; --sp-6:24px; --sp-8:32px; --sp-10:40px; --sp-12:56px;
+  --font-serif:'Noto Serif SC','Songti SC',serif;
+  --font-sans:'Noto Sans SC','PingFang SC',system-ui,-apple-system,sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,monospace;
+  --sidebar-w:248px; --topbar-h:60px;
+}
+[data-theme="dark"]{
+  --bg:#0F0F12; --surface:#17171C; --surface-2:#1E1E25; --surface-3:#26262F;
+  --ink:#ECECEF; --ink-2:#A6A6AE; --ink-3:#74747C; --ink-4:#4C4C54;
+  --border:#26262E; --border-strong:#34343E;
+  --accent:#E0564B; --accent-hover:#EC6A60; --accent-soft:#2A1A18; --accent-line:#4A2A27;
+  --gold:#C9A36A; --gold-soft:#26201A;
+  --success:#4FAE72; --success-soft:#17271E;
+  --warn:#D9A23B; --warn-soft:#262015;
+  --info:#6EA3D9; --info-soft:#16222E;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.4);
+  --shadow-md:0 6px 20px rgba(0,0,0,.45);
+  --shadow-lg:0 24px 60px rgba(0,0,0,.6);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:var(--font-sans); color:var(--ink); background:var(--bg);
+  -webkit-font-smoothing:antialiased; font-size:14px; line-height:1.6;
+  letter-spacing:.01em; transition:background .35s ease,color .35s ease;
+}
+::selection{background:var(--accent-soft);color:var(--accent)}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:99px;border:2px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ===================== 应用外壳 ===================== */
+.app{display:flex;height:100vh;overflow:hidden}
+.sidebar{
+  width:var(--sidebar-w);flex-shrink:0;background:var(--surface);
+  border-right:1px solid var(--border);display:flex;flex-direction:column;
+  padding:var(--sp-5) var(--sp-4) var(--sp-4);transition:width .3s ease,background .35s ease;
+}
+.brand{display:flex;align-items:center;gap:11px;padding:0 6px var(--sp-5);margin-bottom:6px}
+.brand .logo{
+  width:36px;height:36px;border-radius:10px;flex-shrink:0;
+  background:linear-gradient(150deg,var(--ink),#3a3a44);color:var(--bg);
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-serif);font-weight:700;font-size:19px;
+  box-shadow:var(--shadow-sm);position:relative;overflow:hidden;
+}
+.brand .logo::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 70% 20%,var(--accent) 0%,transparent 55%);opacity:.55}
+.brand .name{font-family:var(--font-serif);font-weight:600;font-size:17px;letter-spacing:.04em;line-height:1.1}
+.brand .name small{display:block;font-family:var(--font-mono);font-size:9.5px;letter-spacing:.22em;color:var(--ink-3);font-weight:400;margin-top:2px}
+.nav-label{font-size:10.5px;letter-spacing:.18em;color:var(--ink-4);text-transform:uppercase;padding:14px 10px 6px;font-weight:500}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav-item{
+  display:flex;align-items:center;gap:11px;padding:9px 11px;border-radius:var(--r-sm);
+  color:var(--ink-2);font-size:13.5px;font-weight:500;position:relative;transition:.18s;
+  text-align:left;width:100%;
+}
+.nav-item svg{width:18px;height:18px;flex-shrink:0;stroke-width:1.6}
+.nav-item:hover{background:var(--surface-2);color:var(--ink)}
+.nav-item.active{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.nav-item.active::before{content:"";position:absolute;left:-4px;top:50%;transform:translateY(-50%);width:3px;height:18px;border-radius:99px;background:var(--accent)}
+.nav-item .badge{margin-left:auto;font-size:10.5px;background:var(--accent);color:#fff;padding:1px 7px;border-radius:99px;font-weight:600}
+.sidebar-foot{margin-top:auto;padding-top:var(--sp-4);border-top:1px solid var(--border)}
+.user{display:flex;align-items:center;gap:10px;padding:8px;border-radius:var(--r-sm)}
+.user .av{width:32px;height:32px;border-radius:9px;background:var(--surface-3);display:flex;align-items:center;justify-content:center;font-weight:600;color:var(--ink-2);font-size:13px;flex-shrink:0}
+.user .meta{line-height:1.25;overflow:hidden}
+.user .meta b{font-size:13px;font-weight:600;display:block;white-space:nowrap}
+.user .meta span{font-size:11px;color:var(--ink-3)}
+
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.topbar{
+  height:var(--topbar-h);flex-shrink:0;border-bottom:1px solid var(--border);
+  background:color-mix(in srgb,var(--surface) 85%,transparent);backdrop-filter:blur(10px);
+  display:flex;align-items:center;gap:var(--sp-4);padding:0 var(--sp-6);
+}
+.crumbs{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-3);min-width:0}
+.crumbs b{color:var(--ink);font-weight:500}
+.crumbs .sep{color:var(--ink-4)}
+.topbar .spacer{flex:1}
+.search{
+  display:flex;align-items:center;gap:8px;background:var(--surface-2);border:1px solid var(--border);
+  border-radius:99px;padding:7px 14px;width:240px;color:var(--ink-3);font-size:12.5px;transition:.2s;
+}
+.search:focus-within{border-color:var(--border-strong);background:var(--surface);box-shadow:0 0 0 3px var(--accent-soft)}
+.search svg{width:15px;height:15px;stroke-width:1.7}
+.search input{border:none;background:none;outline:none;color:var(--ink);font-family:inherit;font-size:12.5px;width:100%}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:99px;font-size:12px;font-weight:500;border:1px solid var(--border);background:var(--surface)}
+.pill .dot{width:7px;height:7px;border-radius:99px;background:var(--success);box-shadow:0 0 0 3px var(--success-soft);animation:pulse 2.4s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+.credits{font-family:var(--font-mono);font-size:12.5px;color:var(--gold);font-weight:500}
+.icon-btn{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--ink-2);border:1px solid transparent;transition:.18s}
+.icon-btn:hover{background:var(--surface-2);color:var(--ink);border-color:var(--border)}
+.icon-btn svg{width:18px;height:18px;stroke-width:1.6}
+
+.content{flex:1;overflow-y:auto;overflow-x:hidden;padding:var(--sp-8) var(--sp-10)}
+.view{display:none;animation:fade .35s ease}
+.view.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ===================== 通用组件 ===================== */
+.eyebrow{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--accent);font-weight:600;margin-bottom:10px}
+.h1{font-family:var(--font-serif);font-size:30px;font-weight:600;letter-spacing:.01em;line-height:1.25}
+.h2{font-family:var(--font-serif);font-size:21px;font-weight:600;margin-bottom:4px}
+.sub{color:var(--ink-3);font-size:13.5px;margin-top:6px;max-width:640px}
+.row{display:flex;align-items:center;gap:var(--sp-3)}
+.section-head{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:var(--sp-5);gap:16px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:var(--r-sm);font-size:13px;font-weight:500;transition:.18s;border:1px solid transparent}
+.btn svg{width:16px;height:16px;stroke-width:1.8}
+.btn-primary{background:var(--accent);color:#fff;box-shadow:var(--shadow-sm)}
+.btn-primary:hover{background:var(--accent-hover);transform:translateY(-1px);box-shadow:var(--shadow-md)}
+.btn-ghost{background:var(--surface);border-color:var(--border-strong);color:var(--ink)}
+.btn-ghost:hover{background:var(--surface-2);border-color:var(--ink-3)}
+.btn-soft{background:var(--surface-2);color:var(--ink-2)}
+.btn-soft:hover{background:var(--surface-3);color:var(--ink)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow-sm);transition:.22s}
+.card:hover{box-shadow:var(--shadow-md);border-color:var(--border-strong)}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:500;padding:3px 9px;border-radius:99px;border:1px solid var(--border)}
+.badge.ok{color:var(--success);background:var(--success-soft);border-color:transparent}
+.badge.run{color:var(--info);background:var(--info-soft);border-color:transparent}
+.badge.warn{color:var(--warn);background:var(--warn-soft);border-color:transparent}
+.tag{font-size:11px;color:var(--ink-3);background:var(--surface-2);padding:2px 8px;border-radius:6px}
+
+/* ===================== 仪表盘 ===================== */
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--sp-4);margin-bottom:var(--sp-8)}
+.stat{padding:var(--sp-5);border-radius:var(--r-lg);background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow-sm);position:relative;overflow:hidden}
+.stat .k{font-size:12px;color:var(--ink-3);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.stat .v{font-family:var(--font-serif);font-size:27px;font-weight:600;letter-spacing:.01em}
+.stat .v small{font-size:13px;color:var(--ink-3);font-family:var(--font-sans);margin-left:3px}
+.stat .trend{font-size:11.5px;color:var(--success);margin-top:7px}
+.stat::after{content:"";position:absolute;right:-20px;top:-20px;width:90px;height:90px;border-radius:50%;background:radial-gradient(circle,var(--accent-soft),transparent 70%);opacity:.7}
+.proj-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sp-5)}
+.proj{padding:0;overflow:hidden;cursor:pointer;display:flex;flex-direction:column}
+.proj .cover{height:128px;position:relative;display:flex;align-items:flex-end;padding:14px;color:#fff;overflow:hidden}
+.proj .cover .ov{position:absolute;inset:0;opacity:.92}
+.proj .cover .grain{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.42),transparent 60%)}
+.proj .cover .tt{position:relative;font-family:var(--font-serif);font-size:17px;font-weight:600;line-height:1.3;text-shadow:0 1px 8px rgba(0,0,0,.3)}
+.proj .cover .kind{position:relative;font-size:10.5px;background:rgba(255,255,255,.22);backdrop-filter:blur(4px);padding:2px 8px;border-radius:99px;display:inline-block;margin-bottom:6px}
+.proj .body{padding:var(--sp-4) var(--sp-5) var(--sp-5)}
+.proj .meta{display:flex;justify-content:space-between;font-size:12px;color:var(--ink-3);margin:10px 0 12px}
+.proj .bar{height:5px;border-radius:99px;background:var(--surface-3);overflow:hidden}
+.proj .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--gold));border-radius:99px}
+.proj .foot{display:flex;align-items:center;justify-content:space-between;margin-top:13px}
+.proj-new{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:262px;border-style:dashed;color:var(--ink-3)}
+.proj-new .plus{width:46px;height:46px;border-radius:14px;background:var(--surface-2);display:flex;align-items:center;justify-content:center;border:1px solid var(--border-strong)}
+.proj-new .plus svg{width:22px;height:22px;stroke-width:1.5;color:var(--ink-2)}
+.proj-new:hover{color:var(--accent);border-color:var(--accent-line)}
+
+/* ===================== 创作工作台 ===================== */
+.workbench{display:grid;grid-template-columns:230px 1fr 320px;gap:var(--sp-4);height:calc(100vh - var(--topbar-h) - var(--sp-8)*2);padding:0;margin:0}
+.doc-tree{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:var(--sp-4);overflow-y:auto}
+.doc-tree .ph{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-4);margin:14px 6px 8px;font-weight:600}
+.doc-tree .ph:first-child{margin-top:2px}
+.tree-node{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:8px;font-size:13px;color:var(--ink-2);cursor:pointer;transition:.15s}
+.tree-node:hover{background:var(--surface-2)}
+.tree-node.active{background:var(--accent-soft);color:var(--accent);font-weight:500}
+.tree-node .tw{width:15px;height:15px;color:var(--ink-4);flex-shrink:0}
+.tree-node .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tree-node .ct{margin-left:auto;font-size:11px;color:var(--ink-4);font-family:var(--font-mono)}
+.editor-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);display:flex;flex-direction:column;overflow:hidden}
+.editor-bar{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--border);font-size:12.5px;color:var(--ink-3)}
+.editor-bar .title{font-family:var(--font-serif);font-size:15px;color:var(--ink);font-weight:600}
+.editor-bar .save{margin-left:auto;display:flex;align-items:center;gap:6px}
+.editor{overflow-y:auto;padding:34px 44px;flex:1}
+.editor .chap-title{font-family:var(--font-serif);font-size:22px;font-weight:700;margin-bottom:6px}
+.editor .chap-sub{font-size:12px;color:var(--ink-4);margin-bottom:24px;letter-spacing:.05em}
+.editor p{font-size:15.5px;line-height:2.0;margin-bottom:18px;color:var(--ink);text-align:justify}
+.editor p .hl{background:linear-gradient(transparent 62%,var(--accent-soft) 62%);color:var(--accent);border-radius:2px;padding:0 1px}
+.editor .ai-tip{display:inline-flex;align-items:center;gap:6px;border-bottom:1px dashed var(--accent-line);color:var(--accent);cursor:help}
+.stream-cursor{display:inline-block;width:2px;height:1.05em;background:var(--accent);vertical-align:-2px;margin-left:1px;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+.ai-panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:var(--sp-4);overflow-y:auto;display:flex;flex-direction:column;gap:var(--sp-4)}
+.ai-head{display:flex;align-items:center;gap:9px}
+.ai-head .ic{width:30px;height:30px;border-radius:9px;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center}
+.ai-head .ic svg{width:17px;height:17px;stroke-width:1.7}
+.ai-head b{font-size:13.5px;font-weight:600}
+.ai-head span{font-size:11px;color:var(--ink-3);display:block}
+.ai-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tool{display:flex;align-items:center;gap:8px;padding:10px 11px;border:1px solid var(--border);border-radius:var(--r-sm);font-size:12.5px;color:var(--ink-2);transition:.16s;background:var(--surface)}
+.tool:hover{border-color:var(--accent-line);color:var(--accent);background:var(--accent-soft)}
+.tool svg{width:15px;height:15px;stroke-width:1.6}
+.tool.full{grid-column:1/-1}
+.ai-stream{background:var(--surface-2);border-radius:var(--r-sm);padding:13px;font-size:12.5px;line-height:1.7;color:var(--ink-2);border:1px solid var(--border);min-height:96px}
+.ai-stream .ln{display:flex;gap:8px;margin-bottom:7px}
+.ai-stream .ln .n{color:var(--ink-4);font-family:var(--font-mono);font-size:11px;flex-shrink:0}
+.guard{background:var(--gold-soft);border:1px solid color-mix(in srgb,var(--gold) 30%,transparent);border-radius:var(--r-sm);padding:12px 13px}
+.guard .t{font-size:12px;font-weight:600;color:var(--gold);display:flex;align-items:center;gap:7px;margin-bottom:6px}
+.guard .t svg{width:15px;height:15px;stroke-width:1.7}
+.guard p{font-size:12px;color:var(--ink-2);line-height:1.6}
+
+/* ===================== 世界构建 ===================== */
+.world-grid{display:grid;grid-template-columns:1.4fr 1fr;gap:var(--sp-5);align-items:start}
+.char-card{padding:var(--sp-5);margin-bottom:var(--sp-4)}
+.char-top{display:flex;gap:14px;align-items:center;margin-bottom:14px}
+.char-av{width:54px;height:54px;border-radius:14px;background:linear-gradient(150deg,var(--surface-3),var(--surface-2));display:flex;align-items:center;justify-content:center;font-family:var(--font-serif);font-size:22px;font-weight:600;color:var(--ink-2);flex-shrink:0;border:1px solid var(--border)}
+.char-top .nm{font-family:var(--font-serif);font-size:17px;font-weight:600}
+.char-top .rl{font-size:12px;color:var(--ink-3)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:12.5px}
+.kv dt{color:var(--ink-3);white-space:nowrap}
+.kv dd{color:var(--ink)}
+.rel-graph{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:var(--sp-5);box-shadow:var(--shadow-sm)}
+.rel-graph svg{width:100%;height:auto;display:block}
+.consist{margin-top:var(--sp-5);padding:var(--sp-4) var(--sp-5);border:1px solid var(--accent-line);background:var(--accent-soft);border-radius:var(--r-lg)}
+.consist .hd{display:flex;align-items:center;gap:9px;color:var(--accent);font-weight:600;font-size:13px;margin-bottom:8px}
+.consist .hd svg{width:17px;height:17px;stroke-width:1.7}
+.consist p{font-size:12.5px;color:var(--ink-2);line-height:1.65}
+
+/* ===================== 剧本 / 分镜 ===================== */
+.script-grid{display:grid;grid-template-columns:1fr 1.15fr;gap:var(--sp-5);height:calc(100vh - var(--topbar-h) - var(--sp-8)*2)}
+.script-pane,.board-pane{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden;display:flex;flex-direction:column}
+.pane-head{display:flex;align-items:center;gap:10px;padding:13px 18px;border-bottom:1px solid var(--border)}
+.pane-head b{font-family:var(--font-serif);font-size:15px;font-weight:600}
+.pane-head .spacer{flex:1}
+.script-body{overflow-y:auto;padding:22px 26px;font-size:13.5px;line-height:1.85}
+.scene-h{font-family:var(--font-serif);font-weight:600;color:var(--accent);font-size:14px;margin:18px 0 8px;letter-spacing:.03em}
+.scene-h:first-child{margin-top:0}
+.scene-meta{font-size:11.5px;color:var(--ink-4);margin-bottom:10px;font-family:var(--font-mono)}
+.dialogue{color:var(--ink);margin:4px 0}
+.dialogue b{color:var(--ink);font-weight:600;margin-right:8px}
+.action{color:var(--ink-2);font-style:italic;margin:6px 0}
+.board-body{overflow-y:auto;padding:14px}
+.shot{display:grid;grid-template-columns:30px 1fr auto;gap:12px;padding:12px;border:1px solid var(--border);border-radius:var(--r-sm);margin-bottom:10px;background:var(--surface);transition:.16s}
+.shot:hover{border-color:var(--accent-line);box-shadow:var(--shadow-sm)}
+.shot .no{font-family:var(--font-mono);font-size:13px;color:var(--ink-3);font-weight:500;padding-top:2px}
+.shot .info .desc{font-size:13px;color:var(--ink);margin-bottom:7px;line-height:1.5}
+.shot .chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:11px;padding:2px 8px;border-radius:6px;background:var(--surface-2);color:var(--ink-2);border:1px solid var(--border)}
+.chip.k{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+.shot .thumb{width:88px;height:56px;border-radius:8px;background:linear-gradient(135deg,var(--surface-3),var(--surface-2));display:flex;align-items:center;justify-content:center;color:var(--ink-4);flex-shrink:0;border:1px solid var(--border);font-size:10px;text-align:center;line-height:1.3}
+.prompt-btn{display:flex;align-items:center;gap:6px;margin-top:9px;font-size:11.5px;color:var(--info);background:var(--info-soft);padding:5px 10px;border-radius:7px;width:fit-content}
+.prompt-btn svg{width:13px;height:13px;stroke-width:1.8}
+
+/* ===================== 视频编排 ===================== */
+.video-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sp-5)}
+.job{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden;box-shadow:var(--shadow-sm);transition:.2s}
+.job:hover{box-shadow:var(--shadow-md)}
+.job .jh{display:flex;align-items:center;gap:9px;padding:13px 16px;border-bottom:1px solid var(--border)}
+.job .jh .src{width:30px;height:30px;border-radius:8px;background:var(--surface-2);display:flex;align-items:center;justify-content:center;color:var(--ink-2);flex-shrink:0}
+.job .jh .src svg{width:16px;height:16px;stroke-width:1.6}
+.job .jh .tt{font-size:13px;font-weight:600;font-family:var(--font-serif)}
+.job .jh .st{margin-left:auto;font-size:11px}
+.job .thumb{height:128px;position:relative;display:flex;align-items:center;justify-content:center;color:var(--ink-3);overflow:hidden}
+.job .thumb .bg{position:absolute;inset:0;opacity:.5}
+.job .thumb .play{position:relative;width:42px;height:42px;border-radius:99px;background:rgba(255,255,255,.85);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;color:var(--ink)}
+.job .jb{padding:14px 16px}
+.job .jb .ln{display:flex;justify-content:space-between;font-size:12px;color:var(--ink-2);margin-bottom:9px}
+.job .jb .ln span{color:var(--ink-3)}
+.prog{height:6px;border-radius:99px;background:var(--surface-3);overflow:hidden}
+.prog i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--gold));transition:width .6s ease}
+.job .jb .cost{display:flex;align-items:center;justify-content:space-between;margin-top:12px;font-size:11.5px;color:var(--ink-3)}
+.job .jb .cost b{font-family:var(--font-mono);color:var(--gold);font-weight:500}
+
+/* ===================== 设计系统 ===================== */
+.ds-section{margin-bottom:var(--sp-10)}
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:var(--sp-4)}
+.swatch{border:1px solid var(--border);border-radius:var(--r);overflow:hidden;background:var(--surface)}
+.swatch .c{height:64px}
+.swatch .meta{padding:10px 12px}
+.swatch .meta b{font-size:12px;font-weight:600;display:block}
+.swatch .meta span{font-size:11px;color:var(--ink-3);font-family:var(--font-mono)}
+.type-row{display:flex;align-items:baseline;gap:var(--sp-5);padding:14px 0;border-bottom:1px solid var(--border)}
+.type-row .sz{font-family:var(--font-mono);font-size:11px;color:var(--ink-3);width:120px;flex-shrink:0}
+.comp-gallery{display:flex;flex-wrap:wrap;gap:var(--sp-4);align-items:center}
+.comp{display:flex;flex-direction:column;gap:8px;align-items:center;font-size:11px;color:var(--ink-3)}
+.token-table{width:100%;border-collapse:collapse;font-size:12.5px}
+.token-table th,.token-table td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--border)}
+.token-table th{color:var(--ink-3);font-weight:500;font-size:11px;letter-spacing:.05em}
+.token-table td code{font-family:var(--font-mono);font-size:11.5px;color:var(--accent);background:var(--accent-soft);padding:2px 7px;border-radius:6px}
+.note{background:var(--surface-2);border-left:3px solid var(--accent);border-radius:0 var(--r-sm) var(--r-sm) 0;padding:13px 16px;font-size:12.5px;color:var(--ink-2);line-height:1.7;margin-top:var(--sp-4)}
+
+@media(max-width:1180px){
+  .stat-grid{grid-template-columns:repeat(2,1fr)}
+  .proj-grid{grid-template-columns:repeat(2,1fr)}
+  .video-grid{grid-template-columns:repeat(2,1fr)}
+  .world-grid{grid-template-columns:1fr}
+}
+@media(max-width:900px){
+  .sidebar{width:64px}.brand .name,.nav-label,.nav-item span:not(.badge),.user .meta{display:none}
+  .content{padding:var(--sp-6)}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- ===================== 侧边栏 ===================== -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">墨</div>
+      <div class="name">墨剧<small>MOJU STUDIO</small></div>
+    </div>
+    <div class="nav-label">创作</div>
+    <nav class="nav">
+      <button class="nav-item" data-go="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>项目工作台</span></button>
+      <button class="nav-item" data-go="write"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>创作工作台</span></button>
+      <button class="nav-item" data-go="world"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span>世界构建</span><span class="badge">1</span></button>
+      <button class="nav-item" data-go="script"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h6M8 17h4"/></svg><span>剧本 / 分镜</span></button>
+    </nav>
+    <div class="nav-label">生产</div>
+    <nav class="nav">
+      <button class="nav-item" data-go="video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="5" width="14" height="14" rx="2"/><path d="m17 9 4-2v10l-4-2"/></svg><span>视频编排</span></button>
+      <button class="nav-item" data-go="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 19V5M5 12l7-7 7 7"/></svg><span>分发中心</span></button>
+      <button class="nav-item" data-go="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 7h18v12H3z"/><path d="M3 7l9 6 9-6"/></svg><span>模板市场</span></button>
+    </nav>
+    <div class="nav-label">系统</div>
+    <nav class="nav">
+      <button class="nav-item" data-go="design"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg><span>设计规范</span></button>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="user">
+        <div class="av">S</div>
+        <div class="meta"><b>Seven</b><span>旗舰版 · 9,820 积分</span></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ===================== 主区 ===================== -->
+  <div class="main">
+    <header class="topbar">
+      <div class="crumbs" id="crumbs"><b>墨剧</b><span class="sep">/</span><span>项目工作台</span></div>
+      <div class="spacer"></div>
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="11" cy="11" r="7"/><path d="m21 21-4-4"/></svg>
+        <input placeholder="搜索项目、角色、镜头…" />
+      </div>
+      <span class="pill"><span class="dot"></span>AI 引擎在线</span>
+      <span class="credits">◈ 9,820</span>
+      <button class="icon-btn" id="themeToggle" title="切换明暗主题">
+        <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"/></svg>
+      </button>
+      <button class="icon-btn" title="通知"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></button>
+    </header>
+
+    <div class="content">
+
+      <!-- ====== 仪表盘 / 项目工作台 ====== -->
+      <section class="view active" data-view="dashboard">
+        <div class="eyebrow">STUDIO OVERVIEW</div>
+        <h1 class="h1">创作中枢</h1>
+        <p class="sub">从世界构建到成片分发的全链路 AI 生产线。当前工作区共 3 个项目，本月已产出 12 集成片。</p>
+
+        <div class="stat-grid" style="margin-top:var(--sp-8)">
+          <div class="stat"><div class="k"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h6"/></svg>进行中项目</div><div class="v">3<small>个</small></div><div class="trend">▲ 较上月 +1</div></div>
+          <div class="stat"><div class="k"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>累计字数</div><div class="v">11.3<small>万字</small></div><div class="trend">▲ 本周 +1.2 万</div></div>
+          <div class="stat"><div class="k"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="14" height="14" rx="2"/><path d="m17 9 4-2v10l-4-2"/></svg>成片产出</div><div class="v">12<small>集</small></div><div class="trend">▲ 本月 +5</div></div>
+          <div class="stat"><div class="k"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>平均一致性</div><div class="v">98.6<small>%</small></div><div class="trend">人设零崩坏</div></div>
+        </div>
+
+        <div class="section-head">
+          <div><div class="eyebrow" style="margin-bottom:4px">PROJECTS</div><h2 class="h2">我的项目</h2></div>
+          <button class="btn btn-primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14M5 12h14"/></svg>新建项目</button>
+        </div>
+
+        <div class="proj-grid">
+          <div class="card proj" data-go="write">
+            <div class="cover">
+              <div class="ov" style="background:linear-gradient(135deg,#3a2418,#7a3b2e)"></div>
+              <div class="grain"></div>
+              <div>
+                <span class="kind">短剧 · 进行中</span>
+                <div class="tt">醉穿水浒，<br>我们仨把梁山玩坏了！</div>
+              </div>
+            </div>
+            <div class="body">
+              <div class="meta"><span>卷三 · 第 50 章</span><span>11.3 万字</span></div>
+              <div class="bar"><i style="width:78%"></i></div>
+              <div class="foot"><span class="tag">喜剧 · 群像</span><span class="badge ok">已出片 12 集</span></div>
+            </div>
+          </div>
+
+          <div class="card proj">
+            <div class="cover">
+              <div class="ov" style="background:linear-gradient(135deg,#1c2b3a,#2f4d63)"></div>
+              <div class="grain"></div>
+              <div>
+                <span class="kind">网文 · 大纲阶段</span>
+                <div class="tt">长安诡事录</div>
+              </div>
+            </div>
+            <div class="body">
+              <div class="meta"><span>悬疑 · 探案</span><span>2.1 万字</span></div>
+              <div class="bar"><i style="width:32%"></i></div>
+              <div class="foot"><span class="tag">志怪 · 唐风</span><span class="badge warn">人设构建中</span></div>
+            </div>
+          </div>
+
+          <div class="card proj">
+            <div class="cover">
+              <div class="ov" style="background:linear-gradient(135deg,#2a2238,#4a3a63)"></div>
+              <div class="grain"></div>
+              <div>
+                <span class="kind">短剧 · 草稿</span>
+                <div class="tt">赛博聊斋</div>
+              </div>
+            </div>
+            <div class="body">
+              <div class="meta"><span>科幻 · 志怪</span><span>0.4 万字</span></div>
+              <div class="bar"><i style="width:12%"></i></div>
+              <div class="foot"><span class="tag">赛博朋克</span><span class="badge">待开工</span></div>
+            </div>
+          </div>
+
+          <div class="card proj proj-new" data-go="write">
+            <div class="plus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14M5 12h14"/></svg></div>
+            <div style="text-align:center"><b style="font-size:14px">新建项目</b><div style="font-size:12px;color:var(--ink-3);margin-top:4px">从空白 / 模板开始</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====== 创作工作台 ====== -->
+      <section class="view" data-view="write">
+        <div class="workbench">
+          <!-- 文档树 -->
+          <div class="doc-tree">
+            <div class="ph">卷三 · 招安风暴</div>
+            <div class="tree-node"><svg class="tw" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 4h16v16H4z"/></svg><span class="nm">第 48 章 替天行道</span><span class="ct">3.1k</span></div>
+            <div class="tree-node active"><svg class="tw" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 4h16v16H4z"/></svg><span class="nm">第 49 章 酒肆夜话</span><span class="ct">2.8k</span></div>
+            <div class="tree-node"><svg class="tw" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 4h16v16H4z"/></svg><span class="nm">第 50 章 各奔前程</span><span class="ct">3.4k</span></div>
+            <div class="ph">卷二 · 江湖路远</div>
+            <div class="tree-node"><svg class="tw" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 4h16v16H4z"/></svg><span class="nm">第 30 章 风雪山神庙</span><span class="ct">3.0k</span></div>
+            <div class="tree-node"><svg class="tw" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 4h16v16H4z"/></svg><span class="nm">第 31 章 血溅鸳鸯楼</span><span class="ct">2.9k</span></div>
+            <div class="ph">卷一 · 梁山我们来了</div>
+            <div class="tree-node"><svg class="tw" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 4h16v16H4z"/></svg><span class="nm">第 01 章 穿越梁山泊</span><span class="ct">2.6k</span></div>
+          </div>
+
+          <!-- 编辑器 -->
+          <div class="editor-wrap">
+            <div class="editor-bar">
+              <span class="title">第 49 章 · 酒肆夜话</span>
+              <span class="tag">喜剧 · 群像</span>
+              <span class="save"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg><span style="color:var(--success);font-size:11.5px">已自动保存</span></span>
+            </div>
+            <div class="editor">
+              <div class="chap-title">第四十九章 · 酒肆夜话</div>
+              <div class="chap-sub">VOL.III — 招安风暴 · 正文 2,840 字</div>
+              <p>夜色压下来，梁山脚下的酒肆却还亮着灯。老沈把酒碗往桌上一顿，酒沫溅了老夏一袖子。<span class="ai-tip" title="人设守护：沈大江·话多心软，糙中带细">老沈抹了把嘴</span>，忽然压低声音："你们说，朝廷那道招安的旨意，到底是馅饼还是铁笼？"</p>
+              <p>老夏没急着答，指尖在桌面上画着圈，像在丈量一句台词的分量。<span class="hl">他这人向来沉稳寡言，出口却总能戳到要害</span>。半晌，他只说了八个字："招安是棋，咱们是子。"</p>
+              <p>老高猛地拍桌站起来，椅子腿刮过地面，刺啦一声。<span class="stream-cursor"></span></p>
+              <p style="color:var(--ink-3);font-style:italic">— 光标处 AI 正在续写（流式）—</p>
+            </div>
+          </div>
+
+          <!-- AI 侧栏 -->
+          <div class="ai-panel">
+            <div class="ai-head">
+              <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="4"/></svg></div>
+              <div><b>墨剧 AI 助手</b><span>基于世界圣经 · 实时守护人设</span></div>
+            </div>
+            <div class="ai-tools">
+              <button class="tool"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>AI 续写</button>
+              <button class="tool"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 7h16M4 12h10M4 17h7"/></svg>润色</button>
+              <button class="tool"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14M5 12h14"/></svg>扩写</button>
+              <button class="tool"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m4 4 16 16M4 20 20 4"/></svg>改写</button>
+              <button class="tool full"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 3 2 4 2 7h10c0-3 2-4 2-7a7 7 0 0 0-7-7Z"/><path d="M9 21h6"/></svg>卡文急救 · 给 3 个候选</button>
+            </div>
+
+            <div class="ai-stream">
+              <div class="ln"><span class="n">01</span><span>老高梗着脖子，脸涨成猪肝色："铁笼也是笼，可外头还有兄弟等着咱们去救——"</span></div>
+              <div class="ln"><span class="n">02</span><span>话没说完，被老沈一把拽住后领："你小子，又要为个姑娘拼命？"</span></div>
+              <div class="ln"><span class="n">03</span><span>酒肆外头忽然静了。三人同时回头——</span></div>
+            </div>
+
+            <div class="guard">
+              <div class="t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>人设守护 · 实时</div>
+              <p>当前段落涉及：<b>高守一</b>（执拗倔强·恋爱脑）。已对照世界圣经，性格一致 ✓。检测到新增动机"营救兄弟"，建议回填至人物卡「动机」字段。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====== 世界构建 ====== -->
+      <section class="view" data-view="world">
+        <div class="eyebrow">WORLD BIBLE</div>
+        <h1 class="h1">世界构建与一致性</h1>
+        <p class="sub">结构化存储人物、地点、势力与设定真值；每次成章自动扫描人设 / 地理 / 伏笔冲突。</p>
+
+        <div class="world-grid" style="margin-top:var(--sp-8)">
+          <div>
+            <div class="card char-card">
+              <div class="char-top">
+                <div class="char-av">沈</div>
+                <div><div class="nm">沈大江 · 老沈</div><div class="rl">主角团 · 话痨担当</div></div>
+                <span class="badge ok" style="margin-left:auto">一致</span>
+              </div>
+              <dl class="kv">
+                <dt>性格</dt><dd>话多心软、糙中带细</dd>
+                <dt>外貌</dt><dd>圆脸微胖，笑起来眼眯成缝</dd>
+                <dt>动机</dt><dd>守住三人的发小情义</dd>
+                <dt>关系</dt><dd>老夏（挚友）· 老高（损友）</dd>
+              </dl>
+            </div>
+            <div class="card char-card">
+              <div class="char-top">
+                <div class="char-av">夏</div>
+                <div><div class="nm">夏知言 · 老夏</div><div class="rl">主角团 · 智囊</div></div>
+                <span class="badge ok" style="margin-left:auto">一致</span>
+              </div>
+              <dl class="kv">
+                <dt>性格</dt><dd>沉稳寡言、出口成章</dd>
+                <dt>身份</dt><dd>历史学者（穿越前）</dd>
+                <dt>动机</dt><dd>在乱世里护住兄弟周全</dd>
+                <dt>关系</dt><dd>老沈（挚友）· 老高（同乡）</dd>
+              </dl>
+            </div>
+            <div class="card char-card">
+              <div class="char-top">
+                <div class="char-av">高</div>
+                <div><div class="nm">高守一 · 老高</div><div class="rl">主角团 · 行动派</div></div>
+                <span class="badge warn" style="margin-left:auto">1 处待核</span>
+              </div>
+              <dl class="kv">
+                <dt>性格</dt><dd>执拗倔强、永不认输</dd>
+                <dt>软肋</dt><dd>恋爱脑，为姑娘上头</dd>
+                <dt>动机</dt><dd>营救困于官场的红颜</dd>
+                <dt>关系</dt><dd>老沈（损友）· 老夏（同乡）</dd>
+              </dl>
+            </div>
+          </div>
+
+          <div>
+            <div class="rel-graph">
+              <div class="eyebrow" style="margin-bottom:14px">关系图谱</div>
+              <svg viewBox="0 0 360 280">
+                <line x1="180" y1="50" x2="70" y2="170" stroke="var(--border-strong)" stroke-width="1.5"/>
+                <line x1="180" y1="50" x2="290" y2="170" stroke="var(--border-strong)" stroke-width="1.5"/>
+                <line x1="70" y1="170" x2="290" y2="170" stroke="var(--accent-line)" stroke-width="1.5" stroke-dasharray="5 4"/>
+                <circle cx="180" cy="50" r="26" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
+                <text x="180" y="55" text-anchor="middle" font-size="14" fill="var(--accent)" font-family="var(--font-serif)" font-weight="600">老沈</text>
+                <circle cx="70" cy="170" r="26" fill="var(--surface-2)" stroke="var(--border-strong)" stroke-width="1.5"/>
+                <text x="70" y="175" text-anchor="middle" font-size="14" fill="var(--ink)" font-family="var(--font-serif)" font-weight="600">老夏</text>
+                <circle cx="290" cy="170" r="26" fill="var(--surface-2)" stroke="var(--border-strong)" stroke-width="1.5"/>
+                <text x="290" y="175" text-anchor="middle" font-size="14" fill="var(--ink)" font-family="var(--font-serif)" font-weight="600">老高</text>
+                <text x="125" y="110" text-anchor="middle" font-size="11" fill="var(--ink-3)">挚友</text>
+                <text x="235" y="110" text-anchor="middle" font-size="11" fill="var(--ink-3)">同乡</text>
+                <text x="180" y="205" text-anchor="middle" font-size="11" fill="var(--accent)">损友 · 相爱相杀</text>
+              </svg>
+            </div>
+            <div class="consist">
+              <div class="hd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>一致性报告 · 第 49 章</div>
+              <p>检测到 1 处潜在冲突：高守一的「动机」在原设中仅为"护兄弟"，本段新增"营救红颜"。建议确认是否补设为长期伏笔，或回写人物卡以避免后期逻辑断裂。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====== 剧本 / 分镜 ====== -->
+      <section class="view" data-view="script">
+        <div class="section-head" style="margin-bottom:var(--sp-5)">
+          <div><div class="eyebrow" style="margin-bottom:4px">SCRIPT & STORYBOARD</div><h2 class="h2">剧本 / 分镜 · 第 49 章</h2></div>
+          <button class="btn btn-primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 7h16M4 12h10M4 17h7"/></svg>自动拆解分镜</button>
+        </div>
+        <div class="script-grid">
+          <div class="script-pane">
+            <div class="pane-head"><b>剧本正文</b><span class="badge run">LangGraph 已生成</span></div>
+            <div class="script-body">
+              <div class="scene-h">场景 1 · 梁山酒肆 · 夜 · 内</div>
+              <div class="scene-meta">INT. 酒肆 — NIGHT · 暖黄灯火 · 三人围坐</div>
+              <p class="action">夜色压境，酒肆独亮。老沈把酒碗一顿，酒沫溅了老夏一袖。</p>
+              <p class="dialogue"><b>老沈</b> 你们说，朝廷那道招安的旨意，是馅饼还是铁笼？</p>
+              <p class="action">老夏不答，指尖画圈，像在丈量一句台词的分量。</p>
+              <p class="dialogue"><b>老夏</b> 招安是棋，咱们是子。</p>
+              <p class="action">老高拍桌而起，椅腿刮地，刺啦一声。</p>
+              <p class="dialogue"><b>老高</b> 铁笼也是笼，可外头还有兄弟等咱去救！</p>
+              <div class="scene-h">场景 2 · 酒肆门外 · 夜 · 外</div>
+              <div class="scene-meta">EXT. 酒肆外 — NIGHT · 骤静 · 悬念钩子</div>
+              <p class="action">酒肆外忽然静了。三人同时回头——</p>
+            </div>
+          </div>
+          <div class="board-pane">
+            <div class="pane-head"><b>分镜表</b><span class="spacer"></span><span class="tag">7 镜</span><span class="badge ok">角色锁定 ✓</span></div>
+            <div class="board-body">
+              <div class="shot">
+                <div class="no">01</div>
+                <div class="info">
+                  <div class="desc">全景 · 梁山酒肆夜景，暖黄灯火独亮于暗夜</div>
+                  <div class="chips"><span class="chip k">全景</span><span class="chip">固定</span><span class="chip">苍凉</span><span class="chip">电影感</span></div>
+                  <div class="prompt-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 7h16M4 12h10M4 17h7"/></svg>复制生图 / 视频提示词</div>
+                </div>
+                <div class="thumb">参考图<br>锁定</div>
+              </div>
+              <div class="shot">
+                <div class="no">02</div>
+                <div class="info">
+                  <div class="desc">中景 · 老沈顿碗，酒沫溅到老夏袖口</div>
+                  <div class="chips"><span class="chip k">中景</span><span class="chip">推镜</span><span class="chip">喜剧</span><span class="chip">老沈</span></div>
+                  <div class="prompt-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 7h16M4 12h10M4 17h7"/></svg>复制生图 / 视频提示词</div>
+                </div>
+                <div class="thumb">参考图<br>锁定</div>
+              </div>
+              <div class="shot">
+                <div class="no">03</div>
+                <div class="info">
+                  <div class="desc">特写 · 老夏指尖画圈，沉吟不语</div>
+                  <div class="chips"><span class="chip k">特写</span><span class="chip">微推</span><span class="chip">悬疑</span><span class="chip">老夏</span></div>
+                  <div class="prompt-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 7h16M4 12h10M4 17h7"/></svg>复制生图 / 视频提示词</div>
+                </div>
+                <div class="thumb">参考图<br>锁定</div>
+              </div>
+              <div class="shot">
+                <div class="no">04</div>
+                <div class="info">
+                  <div class="desc">中景 · 老高拍桌而起，椅腿刮地</div>
+                  <div class="chips"><span class="chip k">中景</span><span class="chip">手持</span><span class="chip">爆发</span><span class="chip">老高</span></div>
+                  <div class="prompt-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 7h16M4 12h10M4 17h7"/></svg>复制生图 / 视频提示词</div>
+                </div>
+                <div class="thumb">参考图<br>锁定</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====== 视频编排 ====== -->
+      <section class="view" data-view="video">
+        <div class="eyebrow">VIDEO ORCHESTRATION</div>
+        <h1 class="h1">视频编排</h1>
+        <p class="sub">多后端防腐层调度：RunningHub（优先）· 自建 ComfyUI（降本）· 商业 API（择优）。结果自动转存自有存储。</p>
+        <div class="section-head" style="margin-top:var(--sp-8)">
+          <div><div class="eyebrow" style="margin-bottom:4px">RENDER QUEUE</div><h2 class="h2">渲染队列 · 第 49 章</h2></div>
+          <button class="btn btn-soft"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg>一键重抽（换 seed）</button>
+        </div>
+        <div class="video-grid">
+          <div class="job">
+            <div class="jh"><div class="src"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="5" width="14" height="14" rx="2"/><path d="m17 9 4-2v10l-4-2"/></svg></div><div class="tt">镜 01 · 酒肆全景</div><span class="badge ok st">成功</span></div>
+            <div class="thumb"><div class="bg" style="background:linear-gradient(135deg,#2a1c12,#5a3320)"></div><div class="play"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div></div>
+            <div class="jb">
+              <div class="ln"><span>后端</span><b>RunningHub</b></div>
+              <div class="ln"><span>耗时 / 成本</span><b>42s · ◈ 1.8</b></div>
+              <div class="cost"><span>1080p · 种子锁定</span><b>✓ 已转存</b></div>
+            </div>
+          </div>
+          <div class="job">
+            <div class="jh"><div class="src"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="5" width="14" height="14" rx="2"/><path d="m17 9 4-2v10l-4-2"/></svg></div><div class="tt">镜 02 · 老沈顿碗</div><span class="badge run st">渲染中</span></div>
+            <div class="thumb"><div class="bg" style="background:linear-gradient(135deg,#3a2a18,#7a5a30)"></div><div class="play"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div></div>
+            <div class="jb">
+              <div class="ln"><span>后端</span><b>ComfyUI（自建）</b></div>
+              <div class="prog"><i style="width:64%"></i></div>
+              <div class="cost"><span>进度 64%</span><b>◈ 估算 1.2</b></div>
+            </div>
+          </div>
+          <div class="job">
+            <div class="jh"><div class="src"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="5" width="14" height="14" rx="2"/><path d="m17 9 4-2v10l-4-2"/></svg></div><div class="tt">镜 03 · 老夏特写</div><span class="badge st" style="color:var(--ink-3);background:var(--surface-2)">排队</span></div>
+            <div class="thumb"><div class="bg" style="background:linear-gradient(135deg,#1c2630,#33485a)"></div><div class="play"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div></div>
+            <div class="jb">
+              <div class="ln"><span>后端</span><b>可灵（择优）</b></div>
+              <div class="prog"><i style="width:0%"></i></div>
+              <div class="cost"><span>等待调度</span><b>队列 2</b></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====== 设计规范 ====== -->
+      <section class="view" data-view="design">
+        <div class="eyebrow">DESIGN SYSTEM</div>
+        <h1 class="h1">UI 设计规范 · 墨剧 MOJU</h1>
+        <p class="sub">简约、克制、有书卷气与高级感。墨（近黑）与纸（暖白）为底，朱砂为唯一强强调色，金色仅作品牌点缀。本规范随原型同步交付，可直接用于前端落地。</p>
+
+        <div class="ds-section" style="margin-top:var(--sp-10)">
+          <h2 class="h2">色彩令牌</h2>
+          <p class="sub" style="margin-bottom:var(--sp-5)">主色取自"朱批"意象，呼应网文批注文化；中性色偏暖，营造纸感。</p>
+          <div class="swatches">
+            <div class="swatch"><div class="c" style="background:var(--ink)"></div><div class="meta"><b>墨 Ink</b><span>--ink #1A1A1F</span></div></div>
+            <div class="swatch"><div class="c" style="background:var(--bg)"></div><div class="meta"><b>纸 Paper</b><span>--bg #FBFAF7</span></div></div>
+            <div class="swatch"><div class="c" style="background:var(--accent)"></div><div class="meta"><b>朱砂 Cinnabar</b><span>--accent #BE3A34</span></div></div>
+            <div class="swatch"><div class="c" style="background:var(--accent-soft)"></div><div class="meta"><b>朱砂柔</b><span>--accent-soft</span></div></div>
+            <div class="swatch"><div class="c" style="background:var(--gold)"></div><div class="meta"><b>金 Gold</b><span>--gold #B0894F</span></div></div>
+            <div class="swatch"><div class="c" style="background:var(--border)"></div><div class="meta"><b>边线 Border</b><span>--border #ECE8DF</span></div></div>
+            <div class="swatch"><div class="c" style="background:var(--success)"></div><div class="meta"><b>成功</b><span>--success #3F8F5B</span></div></div>
+            <div class="swatch"><div class="c" style="background:var(--info)"></div><div class="meta"><b>信息</b><span>--info #3A6EA5</span></div></div>
+          </div>
+        </div>
+
+        <div class="ds-section">
+          <h2 class="h2">字体层级</h2>
+          <p class="sub" style="margin-bottom:var(--sp-5)">标题用衬线（Noto Serif SC）强化文学气质，正文/UI 用无衬线（Noto Sans SC），数值用等宽（JetBrains Mono）。</p>
+          <div class="card" style="padding:var(--sp-6)">
+            <div class="type-row"><span class="sz">H1 · 30px</span><div class="h1" style="font-size:30px">醉穿水浒，我们仨把梁山玩坏了</div></div>
+            <div class="type-row"><span class="sz">H2 · 21px</span><div class="h2" style="font-size:21px">第四十九章 · 酒肆夜话</div></div>
+            <div class="type-row"><span class="sz">Body · 14px</span><div style="font-size:14px;max-width:520px">夜色压下来，梁山脚下的酒肆却还亮着灯。老沈把酒碗往桌上一顿，酒沫溅了老夏一袖子。</div></div>
+            <div class="type-row"><span class="sz">Mono · 12px</span><div style="font-family:var(--font-mono);font-size:13px;color:var(--gold)">◈ 9,820 · 42s · 1080p</div></div>
+          </div>
+        </div>
+
+        <div class="ds-section">
+          <h2 class="h2">间距与圆角</h2>
+          <div class="token-table">
+            <tr><th>令牌</th><th>值</th><th>用途</th></tr>
+            <tr><td><code>--sp-2</code></td><td>8px</td><td>紧凑间距（图标与文字）</td></tr>
+            <tr><td><code>--sp-4</code></td><td>16px</td><td>卡片内边距基准</td></tr>
+            <tr><td><code>--sp-8</code></td><td>32px</td><td>区块间距</td></tr>
+            <tr><td><code>--r</code></td><td>13px</td><td>卡片圆角</td></tr>
+            <tr><td><code>--r-lg</code></td><td>18px</td><td>容器 / 面板圆角</td></tr>
+          </div>
+        </div>
+
+        <div class="ds-section">
+          <h2 class="h2">基础组件</h2>
+          <div class="comp-gallery" style="margin-top:var(--sp-5)">
+            <div class="comp"><button class="btn btn-primary">主按钮</button><span>btn-primary</span></div>
+            <div class="comp"><button class="btn btn-ghost">次按钮</button><span>btn-ghost</span></div>
+            <div class="comp"><button class="btn btn-soft">柔和</button><span>btn-soft</span></div>
+            <div class="comp"><span class="badge ok">成功</span><span>badge.ok</span></div>
+            <div class="comp"><span class="badge run">渲染中</span><span>badge.run</span></div>
+            <div class="comp"><span class="badge warn">待核</span><span>badge.warn</span></div>
+            <div class="comp"><div class="prog" style="width:120px"><i style="width:70%"></i></div><span>prog 进度</span></div>
+            <div class="comp"><span class="tag">喜剧 · 群像</span><span>tag</span></div>
+          </div>
+        </div>
+
+        <div class="note">
+          <b>设计原则（落地约束）：</b>① 单一强强调色（朱砂）承担全部主操作与 AI 高亮，禁止引入第二种饱和色，以保持克制；② 所有面板用发丝级边框 + 极浅阴影，Hover 才加深，避免"重"；③ 编辑器与画布为高频区，须支持暗色主题（写作者偏好）；④ 关键操作（定稿剧本 / 定妆照 / 发布）保留人工审批闸门，UI 上以明确确认态呈现；⑤ 一致性冲突用朱砂红框 + 报告卡提示，不阻塞创作流。
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<script>
+// 导航切换
+const views=document.querySelectorAll('.view');
+const crumbsMap={
+  dashboard:['墨剧','项目工作台'],
+  write:['醉穿水浒','创作工作台'],
+  world:['醉穿水浒','世界构建'],
+  script:['醉穿水浒','剧本 / 分镜'],
+  video:['醉穿水浒','视频编排'],
+  design:['系统','设计规范']
+};
+function go(view){
+  views.forEach(v=>v.classList.toggle('active',v.dataset.view===view));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.go===view));
+  const c=crumbsMap[view]||['墨剧',''];
+  document.getElementById('crumbs').innerHTML='<b>'+c[0]+'</b><span class="sep">/</span><span>'+c[1]+'</span>';
+  document.querySelector('.content').scrollTop=0;
+}
+document.querySelectorAll('[data-go]').forEach(el=>{
+  el.addEventListener('click',()=>go(el.dataset.go));
+});
+// 明暗主题切换
+const root=document.documentElement;
+const themeIcon=document.getElementById('themeIcon');
+document.getElementById('themeToggle').addEventListener('click',()=>{
+  const dark=root.getAttribute('data-theme')==='dark';
+  root.setAttribute('data-theme',dark?'light':'dark');
+  themeIcon.innerHTML=dark
+    ?'<path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"/>'
+    :'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>';
+});
+</script>
+</body>
+</html>

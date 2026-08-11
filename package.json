@@ -1,0 +1,20 @@
+{
+  "name": "moju-studio",
+  "version": "0.1.0",
+  "private": true,
+  "description": "墨剧 MOJU — 原创网文 / AI 短剧全链路生产平台（地基版）",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:api": "npm run start:dev -w apps/api",
+    "dev:web": "npm run dev -w apps/web",
+    "build": "npm run build -w apps/api && npm run build -w apps/web",
+    "start:api": "npm run start:prod -w apps/api",
+    "start:web": "npm run preview -w apps/web",
+    "test:e2e": "npm run build -w apps/api && node tests/e2e/run.cjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
